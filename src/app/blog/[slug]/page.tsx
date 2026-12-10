@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { publicUrl } from "@/lib/storage";
 import { formatDate, richText, stripHtml, truncate } from "@/lib/format";
+import { legacyBlogSlug } from "@/lib/legacy-blog";
 
 import { Breadcrumbs, SectionHeading } from "@/components/ui";
 import { ShareButtons } from "@/components/share-buttons";
@@ -62,7 +63,11 @@ export default async function PostPage({
 }) {
   const { slug } = await params;
   const post = await getPost(slug);
-  if (!post) notFound();
+  if (!post) {
+    const moved = legacyBlogSlug(slug);
+    if (moved) permanentRedirect(`/blog/${moved}`);
+    notFound();
+  }
 
   const [comments, related] = await Promise.all([
     env.features.comments
